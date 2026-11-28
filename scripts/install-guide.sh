@@ -27,30 +27,31 @@ esac
 
 echo "=== Install $client ==="
 echo ""
+echo "These commands are for the user to run. Package installs need administrator"
+echo "(root) privileges; nothing here is executed automatically."
+echo ""
 
 case "$client" in
   transmission)
     case "$distro" in
       ubuntu|debian|pop|linuxmint|elementary)
-        echo "Ubuntu/Debian:"
-        echo "  sudo apt update && sudo apt install -y transmission-cli transmission-daemon"
+        echo "Ubuntu/Debian (as administrator):"
+        echo "  apt update"
+        echo "  apt install transmission-cli transmission-daemon"
         echo ""
-        echo "Start daemon:"
-        echo "  sudo systemctl start transmission-daemon"
+        echo "Start daemon: start the 'transmission-daemon' service with your service manager."
         ;;
       fedora|rhel|centos|rocky|alma)
-        echo "Fedora/RHEL:"
-        echo "  sudo dnf install -y transmission-cli transmission-daemon"
+        echo "Fedora/RHEL (as administrator):"
+        echo "  dnf install transmission-cli transmission-daemon"
         echo ""
-        echo "Start daemon:"
-        echo "  sudo systemctl start transmission-daemon"
+        echo "Start daemon: start the 'transmission-daemon' service with your service manager."
         ;;
       arch|manjaro|endeavouros)
-        echo "Arch Linux:"
-        echo "  sudo pacman -S transmission-cli"
+        echo "Arch Linux (as administrator):"
+        echo "  pacman -S transmission-cli"
         echo ""
-        echo "Start daemon:"
-        echo "  sudo systemctl start transmission"
+        echo "Start daemon: start the 'transmission' service with your service manager."
         ;;
       macos)
         echo "macOS:"
@@ -62,7 +63,7 @@ case "$client" in
       windows)
         echo "Windows:"
         echo "  Option 1: Use WSL and install with apt (recommended)"
-        echo "    wsl sudo apt install -y transmission-cli transmission-daemon"
+        echo "    Inside WSL, as administrator: apt install transmission-cli transmission-daemon"
         echo ""
         echo "  Option 2: Download Transmission for Windows"
         echo "    https://transmissionbt.com/download/"
@@ -79,16 +80,17 @@ case "$client" in
   aria2)
     case "$distro" in
       ubuntu|debian|pop|linuxmint|elementary)
-        echo "Ubuntu/Debian:"
-        echo "  sudo apt update && sudo apt install -y aria2"
+        echo "Ubuntu/Debian (as administrator):"
+        echo "  apt update"
+        echo "  apt install aria2"
         ;;
       fedora|rhel|centos|rocky|alma)
-        echo "Fedora/RHEL:"
-        echo "  sudo dnf install -y aria2"
+        echo "Fedora/RHEL (as administrator):"
+        echo "  dnf install aria2"
         ;;
       arch|manjaro|endeavouros)
-        echo "Arch Linux:"
-        echo "  sudo pacman -S aria2"
+        echo "Arch Linux (as administrator):"
+        echo "  pacman -S aria2"
         ;;
       macos)
         echo "macOS:"
@@ -97,7 +99,7 @@ case "$client" in
       windows)
         echo "Windows:"
         echo "  Option 1: Use WSL and install with apt (recommended)"
-        echo "    wsl sudo apt install -y aria2"
+        echo "    Inside WSL, as administrator: apt install aria2"
         echo ""
         echo "  Option 2: Download aria2 for Windows"
         echo "    https://github.com/aria2/aria2/releases"

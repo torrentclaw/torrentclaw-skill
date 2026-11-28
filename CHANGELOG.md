@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.18] - 2026-11-28
+
+### Security
+
+- Keep the API key out of curl command lines: auth header now lives in `~/.torrentclaw-auth.conf` (mode 600, created with `umask 077`) passed via `--config` (thanks @masontmorris, #1)
+- `install-guide.sh` no longer prints privileged, chained or auto-confirmed commands (no `sudo`, `&&`, `-y`, service-manager calls); it states the user runs them as administrator
+- Require explicit user confirmation before adding torrents, saving `.torrent` files or suggesting installs; never run privileged commands
+- `.torrent` download: validate the 40-hex info hash, name the file after it, use `curl -sS -f`
+- Pin the MCP server example to `@torrentclaw/mcp@0.2.1`
+
+### Fixed
+
+- Send `User-Agent: torrentclaw-skill/0.1.18` (`curl -A`) in every curl example and script; the API rejects curl's default User-Agent with 403
+
+Fixes the Hermes Agent `dangerous` verdict (#2).
+
 ## [0.1.17] - 2026-02-16
 
 ### Security

@@ -1,6 +1,6 @@
 # torrentclaw-skill
 
-**Version:** 0.1.16
+**Version:** 0.1.18
 **License:** MIT
 **Homepage:** https://torrentclaw.com
 
@@ -8,7 +8,7 @@ Search and download movies and TV shows from 30+ torrent sources directly from y
 
 Compatible with **Claude Code**, **OpenClaw**, **Codex CLI**, **Cline**, **Roo Code**, and any tool supporting the [Agent Skills](https://agentskills.io) specification.
 
-**Alternative:** For Claude Desktop, Cursor, or Windsurf, use the [MCP Server](https://torrentclaw.com/mcp) instead (`npx @torrentclaw/mcp`).
+**Alternative:** For Claude Desktop, Cursor, or Windsurf, use the [MCP Server](https://torrentclaw.com/mcp) instead (`npx @torrentclaw/mcp@0.2.1`).
 
 ## Features
 

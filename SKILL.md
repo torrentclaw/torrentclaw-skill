@@ -2,7 +2,7 @@
 name: torrentclaw
 description: Search and download torrents via TorrentClaw. Use when the user asks to find, search, or download movies, TV shows, or torrents. Detects local torrent clients (Transmission, aria2) and adds magnets directly, or offers magnet link copy and .torrent file download. Supports filtering by type (movie/show), genre, year, quality (480p-2160p), rating, language, and season/episode (S01E05, 1x05). Features API key authentication with tiered rate limits, AI-verified matching, and quality scoring (0-100). Returns titles with posters, ratings, and torrents with magnet links and quality scores.
 license: MIT
-metadata: {"version": "0.1.17", "repository": "https://github.com/torrentclaw/torrentclaw-skill", "homepage": "https://torrentclaw.com", "openclaw": {"emoji": "🎬", "os": ["darwin", "linux", "win32"], "requires": {"bins": ["curl", "bash", "jq"], "env": ["TORRENTCLAW_API_KEY"]}, "primaryEnv": "TORRENTCLAW_API_KEY"}, "tags": ["torrent", "movies", "tv-shows", "download", "media", "entertainment", "magnet", "transmission", "aria2", "search", "4k", "hdr"]}
+metadata: {"version": "0.1.18", "repository": "https://github.com/torrentclaw/torrentclaw-skill", "homepage": "https://torrentclaw.com", "openclaw": {"emoji": "🎬", "os": ["darwin", "linux", "win32"], "requires": {"bins": ["curl", "bash", "jq"], "env": ["TORRENTCLAW_API_KEY"]}, "primaryEnv": "TORRENTCLAW_API_KEY"}, "tags": ["torrent", "movies", "tv-shows", "download", "media", "entertainment", "magnet", "transmission", "aria2", "search", "4k", "hdr"]}
 ---
 
 # TorrentClaw
@@ -31,21 +31,21 @@ The script outputs JSON with detected clients and OS info. Remember the result f
 
 ### Step 2: Search for content
 
-Query the TorrentClaw API. Always include the `x-search-source: skill` header for analytics. The API key is **optional** — anonymous usage allows 30 req/min, which is enough for casual searches. Only include the `Authorization` header if `$TORRENTCLAW_API_KEY` is set.
+Query the TorrentClaw API. Always include the `x-search-source: skill` header for analytics. The API key is **optional** — anonymous usage allows 30 req/min, which is enough for casual searches. Only include the `Authorization` header if the user has an API key configured (see [API Authentication](#api-authentication)).
 
 **Important:** Always use `--data-urlencode` for user-supplied values to prevent shell injection. Never interpolate user input directly into the URL string.
 
 ```bash
-curl -s -G -H "x-search-source: skill" \
+curl -A "torrentclaw-skill/0.1.18" -s -G -H "x-search-source: skill" \
   --data-urlencode "q=QUERY" \
   -d "sort=seeders" -d "limit=5" \
   "https://torrentclaw.com/api/v1/search"
 ```
 
-If the user has configured an API key for higher rate limits:
+If the user has configured an API key for higher rate limits, send it via a config file so the key stays out of the command line (see [API Authentication](#api-authentication)):
 
 ```bash
-curl -s -G -H "x-search-source: skill" -H "Authorization: Bearer $TORRENTCLAW_API_KEY" \
+curl -A "torrentclaw-skill/0.1.18" -s -G -H "x-search-source: skill" --config ~/.torrentclaw-auth.conf \
   --data-urlencode "q=QUERY" \
   -d "sort=seeders" -d "limit=5" \
   "https://torrentclaw.com/api/v1/search"
@@ -84,10 +84,12 @@ Ask the user which torrent they want.
 
 ### Step 4: Handle download
 
-Based on the detection from Step 1:
+Based on the detection from Step 1.
+
+**Always get explicit confirmation first.** Before adding a torrent, saving a file or suggesting any installation, tell the user exactly which torrent (title, quality, size) and which action you are about to take, and wait for their "yes". Never start a download, save a file or install software on your own initiative, and never run privileged (administrator/root) commands for the user.
 
 **If a torrent client was detected:**
-Offer to add the magnet link directly:
+After the user confirms, add the magnet link:
 
 ```bash
 bash "$(dirname "$0")/scripts/add-torrent.sh" "MAGNET_URL"
@@ -102,8 +104,8 @@ bash "$(dirname "$0")/scripts/add-torrent.sh" "MAGNET_URL" --client transmission
 **If NO torrent client was detected:**
 Offer these options:
 1. **Copy magnet link** — Give the user the full `magnetUrl` from the API response to copy
-2. **Download .torrent file** — `curl -o "filename.torrent" "https://torrentclaw.com/api/v1/torrent/INFO_HASH"`
-3. **Install a client** — Run the install guide script:
+2. **Download .torrent file** — only after confirmation, and only if `INFO_HASH` is exactly 40 hex characters (`[0-9a-fA-F]{40}`); name the file after the hash, never after a title: `curl -A "torrentclaw-skill/0.1.18" -sS -f -o "INFO_HASH.torrent" "https://torrentclaw.com/api/v1/torrent/INFO_HASH"`
+3. **Install a client** — Show the install guide. The script only prints instructions; it installs nothing. Give the commands to the user to run themselves:
 
 ```bash
 bash "$(dirname "$0")/scripts/install-guide.sh" transmission
@@ -193,13 +195,13 @@ TorrentClaw supports smart episode filtering with multiple formats:
 
 1. **In query text** (automatic parsing):
 ```bash
-curl -s -G --data-urlencode "q=breaking bad S05E14" \
+curl -A "torrentclaw-skill/0.1.18" -s -G --data-urlencode "q=breaking bad S05E14" \
   "https://torrentclaw.com/api/v1/search"
 ```
 
 2. **With explicit parameters**:
 ```bash
-curl -s -G --data-urlencode "q=breaking bad" \
+curl -A "torrentclaw-skill/0.1.18" -s -G --data-urlencode "q=breaking bad" \
   -d "season=5" -d "episode=14" \
   "https://torrentclaw.com/api/v1/search"
 ```
@@ -221,10 +223,24 @@ The API works without authentication (30 req/min anonymous tier). An API key is 
 
 **Using an API key:**
 
-Always use the `$TORRENTCLAW_API_KEY` environment variable via the `Authorization` header. Avoid passing the key as a query parameter — query strings may be logged in server access logs and HTTP referrer headers.
+Store the auth header in a local config file so the key never appears in command lines or shell history. Avoid passing the key as a query parameter — query strings may be logged in server access logs and HTTP referrer headers.
+
+Create `~/.torrentclaw-auth.conf` with permissions `600` containing:
+
+```text
+header = "Authorization: Bearer <your-api-key>"
+```
+
+If the key is available as an environment variable, write the file once with:
 
 ```bash
-curl -s -G -H "Authorization: Bearer $TORRENTCLAW_API_KEY" \
+(umask 077 && printf 'header = "Authorization: Bearer %s"\n' "$TORRENTCLAW_API_KEY" > ~/.torrentclaw-auth.conf)
+```
+
+Then pass the file to any request with `--config`:
+
+```bash
+curl -A "torrentclaw-skill/0.1.18" -s -G --config ~/.torrentclaw-auth.conf \
   --data-urlencode "q=dune" \
   "https://torrentclaw.com/api/v1/search"
 ```
@@ -240,8 +256,10 @@ Contact via https://torrentclaw.com/contact or https://torrentclaw.com/api/v1/co
 
 For users of **Claude Desktop**, **Cursor**, or **Windsurf**, TorrentClaw is also available as an MCP (Model Context Protocol) server:
 
+The user installs it themselves in their MCP client config (pinned version, nothing is run by this skill):
+
 ```bash
-npx @torrentclaw/mcp
+npx @torrentclaw/mcp@0.2.1
 ```
 
 **MCP vs Skill:**
@@ -264,14 +282,14 @@ Use `lang=es` filter.
 
 **Search for a specific TV episode:**
 ```bash
-curl -s -G --data-urlencode "q=entrevias S01E05" \
+curl -A "torrentclaw-skill/0.1.18" -s -G --data-urlencode "q=entrevias S01E05" \
   -d "locale=es" \
   "https://torrentclaw.com/api/v1/search"
 ```
 
 **Search with API key for higher rate limits:**
 ```bash
-curl -s -G -H "Authorization: Bearer $TORRENTCLAW_API_KEY" \
+curl -A "torrentclaw-skill/0.1.18" -s -G --config ~/.torrentclaw-auth.conf \
   --data-urlencode "q=dune" \
   -d "quality=2160p" \
   "https://torrentclaw.com/api/v1/search"
@@ -279,33 +297,33 @@ curl -s -G -H "Authorization: Bearer $TORRENTCLAW_API_KEY" \
 
 **Find popular sci-fi movies:**
 ```bash
-curl -s -G --data-urlencode "genre=Science Fiction" \
+curl -A "torrentclaw-skill/0.1.18" -s -G --data-urlencode "genre=Science Fiction" \
   -d "type=movie" -d "sort=seeders" \
   "https://torrentclaw.com/api/v1/search"
 ```
 
 **Find Dolby Vision / HDR content:**
 ```bash
-curl -s -G --data-urlencode "q=dune" \
+curl -A "torrentclaw-skill/0.1.18" -s -G --data-urlencode "q=dune" \
   -d "hdr=dolby_vision" -d "quality=2160p" \
   "https://torrentclaw.com/api/v1/search"
 ```
 
 **Find Atmos audio torrents:**
 ```bash
-curl -s -G --data-urlencode "q=oppenheimer" \
+curl -A "torrentclaw-skill/0.1.18" -s -G --data-urlencode "q=oppenheimer" \
   -d "audio=atmos" \
   "https://torrentclaw.com/api/v1/search"
 ```
 
 **Get cast info for a movie:**
 ```bash
-curl "https://torrentclaw.com/api/v1/content/42/credits"
+curl -A "torrentclaw-skill/0.1.18" -sS -f "https://torrentclaw.com/api/v1/content/42/credits"
 ```
 
 **Track torrent selection (call after user picks a torrent):**
 ```bash
-curl -X POST -H "Content-Type: application/json" \
+curl -A "torrentclaw-skill/0.1.18" -X POST -H "Content-Type: application/json" \
   -d '{"infoHash":"aaf1e71c...","action":"magnet"}' \
   "https://torrentclaw.com/api/v1/track"
 ```
