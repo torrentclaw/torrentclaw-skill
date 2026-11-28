@@ -187,7 +187,7 @@ Params: `days` (1-90, default 7), `limit` (1-100, default 20). **Requires pro ti
 
 ```bash
 # Search and add best torrent to Transmission
-RESULT=$(curl -s -H "x-search-source: skill" "https://torrentclaw.com/api/v1/search?q=inception&type=movie&sort=seeders&limit=1")
+RESULT=$(curl -A "torrentclaw-skill/0.1.18" -s -H "x-search-source: skill" "https://torrentclaw.com/api/v1/search?q=inception&type=movie&sort=seeders&limit=1")
 MAGNET=$(echo "$RESULT" | jq -r '.results[0].torrents[0].magnetUrl')
 transmission-remote -a "$MAGNET"
 ```
@@ -195,7 +195,7 @@ transmission-remote -a "$MAGNET"
 ### Using magnetUrl with aria2
 
 ```bash
-RESULT=$(curl -s -H "x-search-source: skill" "https://torrentclaw.com/api/v1/search?q=inception&sort=seeders&limit=1")
+RESULT=$(curl -A "torrentclaw-skill/0.1.18" -s -H "x-search-source: skill" "https://torrentclaw.com/api/v1/search?q=inception&sort=seeders&limit=1")
 MAGNET=$(echo "$RESULT" | jq -r '.results[0].torrents[0].magnetUrl')
 aria2c "$MAGNET" --dir=~/Downloads
 ```
@@ -207,7 +207,7 @@ aria2c "$MAGNET" --dir=~/Downloads
 INFO_HASH=$(echo "$RESULT" | jq -r '.results[0].torrents[0].infoHash')
 
 # Download .torrent file
-curl -o "movie.torrent" "https://torrentclaw.com/api/v1/torrent/$INFO_HASH"
+curl -A "torrentclaw-skill/0.1.18" -o "movie.torrent" "https://torrentclaw.com/api/v1/torrent/$INFO_HASH"
 
 # The file includes a descriptive filename in Content-Disposition header:
 # TorrentClaw.com-Inception-1080p-EN.torrent

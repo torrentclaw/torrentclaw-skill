@@ -59,7 +59,7 @@ aria2_installed="false"
 aria2_daemon="false"
 if [ -n "$aria2_path" ]; then
   aria2_installed="true"
-  if curl -sf http://localhost:6800/jsonrpc -d '{"jsonrpc":"2.0","id":"test","method":"aria2.getVersion"}' >/dev/null 2>&1; then
+  if curl -A "torrentclaw-skill/0.1.18" -sf http://localhost:6800/jsonrpc -d '{"jsonrpc":"2.0","id":"test","method":"aria2.getVersion"}' >/dev/null 2>&1; then
     aria2_daemon="true"
   fi
 fi

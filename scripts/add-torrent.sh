@@ -81,7 +81,7 @@ case "$client" in
     ;;
   aria2)
     # Check if aria2 RPC is running
-    if curl -sf http://localhost:6800/jsonrpc -d '{"jsonrpc":"2.0","id":"test","method":"aria2.getVersion"}' >/dev/null 2>&1; then
+    if curl -A "torrentclaw-skill/0.1.18" -sf http://localhost:6800/jsonrpc -d '{"jsonrpc":"2.0","id":"test","method":"aria2.getVersion"}' >/dev/null 2>&1; then
       echo "Adding to aria2 via RPC..."
       if [ -n "$download_dir" ]; then
         payload=$(jq -n --arg url "$magnet_url" --arg dir "$download_dir" \
@@ -90,7 +90,7 @@ case "$client" in
         payload=$(jq -n --arg url "$magnet_url" \
           '{"jsonrpc":"2.0","id":"add","method":"aria2.addUri","params":[[$url]]}')
       fi
-      result=$(curl -sf http://localhost:6800/jsonrpc -d "$payload")
+      result=$(curl -A "torrentclaw-skill/0.1.18" -sf http://localhost:6800/jsonrpc -d "$payload")
       if echo "$result" | grep -q '"result"'; then
         echo "Torrent added to aria2 successfully."
       else
