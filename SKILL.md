@@ -2,7 +2,7 @@
 name: torrentclaw
 description: Search and download torrents via TorrentClaw. Use when the user asks to find, search, or download movies, TV shows, or torrents. Detects local torrent clients (Transmission, aria2) and adds magnets directly, or offers magnet link copy and .torrent file download. Supports filtering by type (movie/show), genre, year, quality (480p-2160p), rating, language, and season/episode (S01E05, 1x05). Features API key authentication with tiered rate limits, AI-verified matching, and quality scoring (0-100). Returns titles with posters, ratings, and torrents with magnet links and quality scores.
 license: MIT
-metadata: {"version": "0.1.17", "repository": "https://github.com/torrentclaw/torrentclaw-skill", "homepage": "https://torrentclaw.com", "openclaw": {"emoji": "🎬", "os": ["darwin", "linux", "win32"], "requires": {"bins": ["curl", "bash", "jq"], "env": ["TORRENTCLAW_API_KEY"]}, "primaryEnv": "TORRENTCLAW_API_KEY"}, "tags": ["torrent", "movies", "tv-shows", "download", "media", "entertainment", "magnet", "transmission", "aria2", "search", "4k", "hdr"]}
+metadata: {"version": "0.1.18", "repository": "https://github.com/torrentclaw/torrentclaw-skill", "homepage": "https://torrentclaw.com", "openclaw": {"emoji": "🎬", "os": ["darwin", "linux", "win32"], "requires": {"bins": ["curl", "bash", "jq"], "env": ["TORRENTCLAW_API_KEY"]}, "primaryEnv": "TORRENTCLAW_API_KEY"}, "tags": ["torrent", "movies", "tv-shows", "download", "media", "entertainment", "magnet", "transmission", "aria2", "search", "4k", "hdr"]}
 ---
 
 # TorrentClaw
@@ -84,10 +84,12 @@ Ask the user which torrent they want.
 
 ### Step 4: Handle download
 
-Based on the detection from Step 1:
+Based on the detection from Step 1.
+
+**Always get explicit confirmation first.** Before adding a torrent, saving a file or suggesting any installation, tell the user exactly which torrent (title, quality, size) and which action you are about to take, and wait for their "yes". Never start a download, save a file or install software on your own initiative, and never run privileged (administrator/root) commands for the user.
 
 **If a torrent client was detected:**
-Offer to add the magnet link directly:
+After the user confirms, add the magnet link:
 
 ```bash
 bash "$(dirname "$0")/scripts/add-torrent.sh" "MAGNET_URL"
@@ -102,8 +104,8 @@ bash "$(dirname "$0")/scripts/add-torrent.sh" "MAGNET_URL" --client transmission
 **If NO torrent client was detected:**
 Offer these options:
 1. **Copy magnet link** — Give the user the full `magnetUrl` from the API response to copy
-2. **Download .torrent file** — `curl -o "filename.torrent" "https://torrentclaw.com/api/v1/torrent/INFO_HASH"`
-3. **Install a client** — Run the install guide script:
+2. **Download .torrent file** — only after confirmation, and only if `INFO_HASH` is exactly 40 hex characters (`[0-9a-fA-F]{40}`); name the file after the hash, never after a title: `curl -sS -f -o "INFO_HASH.torrent" "https://torrentclaw.com/api/v1/torrent/INFO_HASH"`
+3. **Install a client** — Show the install guide. The script only prints instructions; it installs nothing. Give the commands to the user to run themselves:
 
 ```bash
 bash "$(dirname "$0")/scripts/install-guide.sh" transmission
@@ -232,7 +234,7 @@ header = "Authorization: Bearer <your-api-key>"
 If the key is available as an environment variable, write the file once with:
 
 ```bash
-printf 'header = "Authorization: Bearer %s"\n' "$TORRENTCLAW_API_KEY" > ~/.torrentclaw-auth.conf
+(umask 077 && printf 'header = "Authorization: Bearer %s"\n' "$TORRENTCLAW_API_KEY" > ~/.torrentclaw-auth.conf)
 ```
 
 Then pass the file to any request with `--config`:
@@ -254,8 +256,10 @@ Contact via https://torrentclaw.com/contact or https://torrentclaw.com/api/v1/co
 
 For users of **Claude Desktop**, **Cursor**, or **Windsurf**, TorrentClaw is also available as an MCP (Model Context Protocol) server:
 
+The user installs it themselves in their MCP client config (pinned version, nothing is run by this skill):
+
 ```bash
-npx @torrentclaw/mcp
+npx @torrentclaw/mcp@0.2.1
 ```
 
 **MCP vs Skill:**
