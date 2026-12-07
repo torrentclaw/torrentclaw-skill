@@ -182,34 +182,20 @@ Params: `days` (1-90, default 7), `limit` (1-100, default 20). **Requires pro ti
 
 ## Torrent Download Integration
 
-### Using magnetUrl with Transmission
+Never add, download or save a torrent automatically, and never pick a result on the user's behalf. Follow the workflow in SKILL.md (Step 3 and Step 4):
+
+1. Show the search results and let the user choose one torrent.
+2. Tell the user exactly which torrent (title, quality, size) and which action you are about to take, remind them that their torrent client will share their IP address with peers and trackers and may upload (seed) data, and wait for an explicit "yes".
+3. Only then pass the chosen `magnetUrl` to `scripts/add-torrent.sh`, which validates it and adds it to Transmission or aria2:
 
 ```bash
-# Search and add best torrent to Transmission
-RESULT=$(curl -A "torrentclaw-skill/0.1.19" -s -H "x-search-source: skill" "https://torrentclaw.com/api/v1/search?q=inception&type=movie&sort=seeders&limit=1")
-MAGNET=$(echo "$RESULT" | jq -r '.results[0].torrents[0].magnetUrl')
-transmission-remote -a "$MAGNET"
+bash scripts/add-torrent.sh "MAGNET_URL_CHOSEN_BY_THE_USER"
 ```
 
-### Using magnetUrl with aria2
+4. If the user asked for the `.torrent` file instead, download it only after the same confirmation and only if `INFO_HASH` is exactly 40 hex characters; name the file after the hash. This request sends the chosen info hash to torrentclaw.com:
 
 ```bash
-RESULT=$(curl -A "torrentclaw-skill/0.1.19" -s -H "x-search-source: skill" "https://torrentclaw.com/api/v1/search?q=inception&sort=seeders&limit=1")
-MAGNET=$(echo "$RESULT" | jq -r '.results[0].torrents[0].magnetUrl')
-aria2c "$MAGNET" --dir=~/Downloads
-```
-
-### Downloading .torrent files
-
-```bash
-# Get info hash from search result
-INFO_HASH=$(echo "$RESULT" | jq -r '.results[0].torrents[0].infoHash')
-
-# Download .torrent file
-curl -A "torrentclaw-skill/0.1.19" -o "movie.torrent" "https://torrentclaw.com/api/v1/torrent/$INFO_HASH"
-
-# The file includes a descriptive filename in Content-Disposition header:
-# TorrentClaw.com-Inception-1080p-EN.torrent
+curl -A "torrentclaw-skill/0.1.20" -sS -f -o "INFO_HASH.torrent" "https://torrentclaw.com/api/v1/torrent/INFO_HASH"
 ```
 
 ## Data Sources
