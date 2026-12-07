@@ -1,6 +1,6 @@
 # torrentclaw-skill
 
-**Version:** 0.1.19
+**Version:** 0.1.20
 **License:** MIT
 **Homepage:** https://torrentclaw.com/skill
 
@@ -78,12 +78,14 @@ What the skill sends, and where:
 
 | Destination | What is sent | When |
 |---|---|---|
-| `https://torrentclaw.com/api/v1/search` (and `/credits`) | Your search text and filters, `User-Agent: torrentclaw-skill/0.1.19`, the fixed label `x-search-source: skill`, and your API key if you set one | Every search |
-| `https://torrentclaw.com/api/v1/torrent/<hash>` | The 40-character info hash | Only if you ask for the `.torrent` file |
+| `https://torrentclaw.com/api/v1/search` (and the read-only lists `/autocomplete`, `/popular`, `/recent`, `/stats`, `/search-analytics`) | Your search text and filters, `User-Agent: torrentclaw-skill/0.1.20`, the fixed label `x-search-source: skill`, and your API key if you set one | Every search |
+| `https://torrentclaw.com/api/v1/content/<id>/credits` | The numeric content ID from a search result and the `User-Agent` | Only when you ask for the cast or director |
+| `https://torrentclaw.com/api/v1/torrent/<hash>` | The 40-character info hash of the torrent you chose and the `User-Agent` | Only if you ask for the `.torrent` file |
 | `http://localhost:6800/jsonrpc` (your own aria2) | The magnet link | Only after you confirm, if you use aria2 |
 | `transmission-remote` (your own Transmission) | The magnet link | Only after you confirm, if you use Transmission |
 
-- No personal data, file names or local paths are sent. The skill does not report which torrent you pick (the popularity call used up to 0.1.18 was removed in 0.1.19).
+- No personal data, file names or local paths are sent. There is no separate tracking call (the popularity call used up to 0.1.18 was removed in 0.1.19), but if you ask for the `.torrent` file, torrentclaw.com receives the info hash of the torrent you chose.
+- **P2P exposure:** once a torrent is added, your torrent client (not the skill) joins the BitTorrent network. Peers and trackers see your IP address, and the client may upload (seed) data to other peers while and after it downloads. Use a VPN or your client's settings if that matters to you.
 - Explicit confirmation before any download, file save or install suggestion. No `sudo`, no package installs, no persistent services (with aria2 and no RPC daemon, it starts one `aria2c` process for that single download).
 - User input goes through `curl --data-urlencode` and `jq --arg`; magnet links and info hashes are validated before use.
 - The API key never appears on a command line: it lives in `~/.torrentclaw-auth.conf` (mode 600) and is passed with `curl --config`.

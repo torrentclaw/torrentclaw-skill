@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.20] - 2026-12-07
+
+### Security
+
+- `references/api-reference.md`: the "Torrent Download Integration" examples no longer add the first search result to Transmission or aria2; they follow the SKILL.md workflow (user picks the torrent, explicit confirmation, then `add-torrent.sh`)
+- SKILL.md frontmatter declares `allowed-tools`: `curl`, `jq`, `bash`, `transmission-remote`, `aria2c` and `Read`
+
+### Privacy
+
+- Warn about P2P exposure (SKILL.md and README "Safety"): the torrent client shares the user's IP with peers and trackers and may upload (seed) data; the confirmation step now mentions it
+- Correct the "not reported" wording: there is no tracking call, but downloading the `.torrent` file sends the chosen info hash to torrentclaw.com
+- Name every endpoint in the description and scope, including `GET /api/v1/content/{id}/credits` (sends the content ID to torrentclaw.com, returns director and cast)
+
+### Changed
+
+- `User-Agent: torrentclaw-skill/0.1.20`
+
 ## [0.1.19] - 2026-12-07
 
 ### Privacy
