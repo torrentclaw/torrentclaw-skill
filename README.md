@@ -1,14 +1,14 @@
 # torrentclaw-skill
 
-**Version:** 0.1.18
+**Version:** 0.1.19
 **License:** MIT
-**Homepage:** https://torrentclaw.com
+**Homepage:** https://torrentclaw.com/skill
 
-Search and download movies and TV shows from 30+ torrent sources directly from your AI agent. TorrentClaw aggregates torrents from YTS, EZTV, Knaben, Prowlarr, Bitmagnet, Torrentio, DonTorrent, Torrents.csv and more — enriched with TMDB metadata, quality scoring, and multi-language support.
+TorrentClaw is a torrent search engine for movies and TV shows that aggregates 30+ sources and verifies what is really inside each file with TrueSpec, available on the web, as a Stremio addon, as Torznab for Sonarr/Radarr, and through its API and MCP server.
 
-Compatible with **Claude Code**, **OpenClaw**, **Codex CLI**, **Cline**, **Roo Code**, and any tool supporting the [Agent Skills](https://agentskills.io) specification.
+**torrentclaw-skill** is the official TorrentClaw skill for AI coding agents. It is for people who already use an agent such as Claude Code, OpenClaw, Codex CLI, Cline or Roo Code and want to find a movie or TV episode by asking in plain language. The agent searches the TorrentClaw API, shows the best matches with their quality score (0–100), size and seeders, and, only after you confirm, adds the magnet to your local Transmission or aria2 client or saves the `.torrent` file. The skill uses the same API as the [TorrentClaw MCP server](https://torrentclaw.com/mcp) (`npx @torrentclaw/mcp@0.2.3`), which is the better fit for Claude Desktop, Cursor or Windsurf. If you want a whole media library instead of single downloads, [unarr](https://unarr.app) is one app to discover, organize and play movies and series from the sources you connect, with an optional agent on your PC or NAS that streams your library to any screen; TorrentClaw PRO includes an unarr+ account. Searching is free with no account (30 requests/min); a free API key unlocks magnet links and `.torrent` downloads and raises the limits, and PRO costs $3.99/month — see [pricing](https://torrentclaw.com/pricing).
 
-**Alternative:** For Claude Desktop, Cursor, or Windsurf, use the [MCP Server](https://torrentclaw.com/mcp) instead (`npx @torrentclaw/mcp@0.2.1`).
+Works with any tool that supports the [Agent Skills](https://agentskills.io) specification.
 
 ## Features
 
@@ -18,10 +18,10 @@ Compatible with **Claude Code**, **OpenClaw**, **Codex CLI**, **Cline**, **Roo C
 - Quality scoring (0–100) based on resolution, codec, seeders, source trust
 - Multi-language support (11 languages with accent-insensitive search)
 - TMDB metadata enrichment: posters, backdrops, genres, cast, director credits
-- Detect installed torrent clients (Transmission, aria2) and add magnets directly
+- Detect installed torrent clients (Transmission, aria2) and, after you confirm, add the magnet
 - Download .torrent files or copy magnet links
 - OS-specific installation guides for torrent clients (Linux, macOS, Windows/WSL)
-- API key authentication for higher rate limits (anonymous 30/min, free 120/min, pro 1K/min)
+- Free API key for magnet links, `.torrent` downloads and higher rate limits (anonymous 30/min, free 120/min, pro 1K/min)
 
 ## Install
 
@@ -67,8 +67,27 @@ The skill will:
 1. Detect your torrent client (Transmission, aria2)
 2. Search TorrentClaw across 30+ sources
 3. Present results ranked by quality score (0-100)
-4. Add best torrent to your client or provide magnet link
-5. Show install guide if no client detected
+4. Ask you to confirm, then add the torrent you picked to your client or give you the magnet link
+5. Show install guide if no client detected (it prints instructions; it installs nothing)
+
+The skill only activates when you explicitly ask to find or download a torrent, magnet link or `.torrent` file. General questions about films or series do not trigger it.
+
+## Safety
+
+What the skill sends, and where:
+
+| Destination | What is sent | When |
+|---|---|---|
+| `https://torrentclaw.com/api/v1/search` (and `/credits`) | Your search text and filters, `User-Agent: torrentclaw-skill/0.1.19`, the fixed label `x-search-source: skill`, and your API key if you set one | Every search |
+| `https://torrentclaw.com/api/v1/torrent/<hash>` | The 40-character info hash | Only if you ask for the `.torrent` file |
+| `http://localhost:6800/jsonrpc` (your own aria2) | The magnet link | Only after you confirm, if you use aria2 |
+| `transmission-remote` (your own Transmission) | The magnet link | Only after you confirm, if you use Transmission |
+
+- No personal data, file names or local paths are sent. The skill does not report which torrent you pick (the popularity call used up to 0.1.18 was removed in 0.1.19).
+- Explicit confirmation before any download, file save or install suggestion. No `sudo`, no package installs, no persistent services (with aria2 and no RPC daemon, it starts one `aria2c` process for that single download).
+- User input goes through `curl --data-urlencode` and `jq --arg`; magnet links and info hashes are validated before use.
+- The API key never appears on a command line: it lives in `~/.torrentclaw-auth.conf` (mode 600) and is passed with `curl --config`.
+- Files written: `<hash>.torrent` (on request) and `~/.torrentclaw-auth.conf` (only if you set up a key).
 
 ## Scripts
 
@@ -88,11 +107,36 @@ Public API at `https://torrentclaw.com/api/v1/`.
 
 See [references/api-reference.md](references/api-reference.md) for full documentation and [SKILL.md](SKILL.md) for workflow examples.
 
+## FAQ
+
+**Does it download anything without asking?**
+No. The agent shows the exact torrent (title, quality, size) and the action, and waits for your "yes" before adding a magnet or saving a file.
+
+**What data does it send?**
+Only your search and filters to torrentclaw.com, plus your API key if you set one. See [Safety](#safety).
+
+**Do I need an account or API key?**
+Not to search: anonymous search allows 30 requests/min. To get magnet links or `.torrent` files you need a free API key ([register](https://torrentclaw.com/register)), which also raises the limit; PRO ($3.99/month, see [pricing](https://torrentclaw.com/pricing)) adds higher quotas and debrid streaming on torrentclaw.com.
+
+**Which torrent clients does it support?**
+Transmission and aria2. Without a client it gives you the magnet link or the `.torrent` file.
+
+**Skill or MCP server?**
+Same API. Use the skill in agents that load Agent Skills (Claude Code, OpenClaw, Codex CLI, Cline, Roo Code); use the [MCP server](https://torrentclaw.com/mcp) in Claude Desktop, Cursor or Windsurf.
+
+**How does it relate to unarr?**
+[unarr](https://unarr.app) is a separate app to organize and play your whole library. TorrentClaw PRO includes an unarr+ account. The skill itself does not need unarr.
+
+**Is it legal?**
+TorrentClaw indexes publicly available torrents and does not host the media itself. Download only content you have the right to, such as public-domain or Creative Commons works — see [legal uses](https://torrentclaw.com/legal-uses).
+
 ## Links
 
 - **Website**: https://torrentclaw.com
 - **Skill Documentation**: https://torrentclaw.com/skill
 - **MCP Server**: https://torrentclaw.com/mcp
+- **Pricing**: https://torrentclaw.com/pricing
+- **unarr**: https://unarr.app
 - **API Reference**: https://torrentclaw.com/api/docs
 - **OpenAPI Spec**: https://torrentclaw.com/api/openapi.json
 - **Changelog**: [CHANGELOG.md](CHANGELOG.md)
