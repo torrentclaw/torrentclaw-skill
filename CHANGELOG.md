@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.19] - 2026-12-07
+
+### Privacy
+
+- Remove the `POST /api/v1/track` call: the skill no longer reports which torrent the user picks
+- Document exactly what the skill sends and where (SKILL.md "Scope" section, README "Safety" section)
+
+### Changed
+
+- Narrow the activation: the skill description now says to use it only when the user explicitly asks to find or download torrents, magnet links or `.torrent` files, not for general movie/TV questions
+- Declare the skill's scope in SKILL.md: commands it runs, hosts it contacts, files it writes
+- README: canonical TorrentClaw description, summary paragraph (audience, workflow, MCP and unarr, pricing), Safety table and FAQ
+- Document that magnet links, info hashes and `.torrent` downloads need a free API key (the API omits them for anonymous requests and returns a `_notice`); point to https://torrentclaw.com/register
+- MCP server example pinned to `@torrentclaw/mcp@0.2.3`
+- `User-Agent: torrentclaw-skill/0.1.19`
+
 ## [0.1.18] - 2026-11-28
 
 ### Security
